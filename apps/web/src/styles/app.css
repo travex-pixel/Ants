@@ -31,11 +31,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .slot { position: absolute; display: flex; align-items: center; }
 .top-left { left: calc(var(--edge) + env(safe-area-inset-left)); top: calc(var(--edge) + env(safe-area-inset-top)); height: 44px; max-width: 46%; }
 .top-right { right: calc(var(--edge) + env(safe-area-inset-right)); top: calc(var(--edge) + env(safe-area-inset-top)); height: 44px; }
-.bulletin { left: 50%; transform: translateX(-50%); top: calc(var(--edge) + env(safe-area-inset-top)); height: 44px; max-width: min(420px, calc(100% - 2 * var(--edge))); padding: 0 14px; gap: 10px; }
+
 .bottom-center { left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); height: 44px; }
 .bottom-right { right: calc(var(--edge) + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); gap: 8px; }
 .bottom-left { left: calc(var(--edge) + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); }
-.shell[data-mode='compact'] .bulletin, .shell[data-mode='medium'] .bulletin, .shell[data-mode='landscape'] .bulletin { top: calc(var(--edge) + 52px + env(safe-area-inset-top)); height: 40px; }
+
 .shell[data-mode='compact'] .bottom-center { left: auto; transform: none; right: calc(var(--edge) + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
 .shell[data-mode='compact'] .bottom-right { bottom: calc(68px + env(safe-area-inset-bottom)); flex-direction: column; align-items: flex-end; }
 .shell[data-mode='compact'] .bottom-left { bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -99,3 +99,54 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .shell[data-mode='compact'] .chip .spec { display: none; }
 .shell[data-mode='compact'] .chip .name { font-size: 18px; }
 .inspector .head .btn { height: 44px; margin: -8px -10px -8px 0; }
+
+/* ---- Visual pass: notices, first minute, signature motifs ---- */
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(8, 6, 4, 0.34) 100%); }
+.label { display: flex; align-items: center; gap: 6px; }
+.label .dot { width: 6px; height: 6px; }
+i.dot { display: inline-block; }
+.spec.strong { color: var(--text-1); }
+.plate { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.sentence { margin: 0; font: 400 18px/24px var(--serif); color: var(--text-1); }
+.segmented button { transition: background 120ms ease-out, color 120ms ease-out; }
+.btn { transition: background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }
+@media (hover: hover) { .btn:hover, .segmented button:hover { background: rgba(127, 110, 90, 0.16); } .btn.primary:hover { background: var(--accent); filter: brightness(1.06); } }
+.btn:active, .segmented button:active { filter: brightness(0.92); }
+
+/* The notice slot sits under the colony chip, left-aligned, so it never meets the inspector. */
+.notice { left: calc(var(--edge) + env(safe-area-inset-left)); top: calc(var(--edge) + 52px + env(safe-area-inset-top)); min-height: 40px; max-width: min(400px, calc(100% - 2 * var(--edge))); padding: 8px 14px; gap: 10px; }
+.shell[data-mode='medium'] .notice { max-width: min(360px, calc(100% - 2 * var(--edge))); }
+.shell[data-mode='compact'] .notice, .shell[data-narrow='1'] .notice { right: calc(var(--edge) + env(safe-area-inset-right)); max-width: none; }
+.coach { flex-direction: column; align-items: stretch; padding: 12px 14px 8px; gap: 6px; }
+.coach .sentence { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.coach .row { display: flex; justify-content: flex-end; gap: 6px; min-height: 44px; align-items: center; }
+.shell[data-mode='compact'] .coach .sentence, .shell[data-mode='landscape'] .coach .sentence { font-size: 16px; line-height: 22px; }
+
+/* Under 720 px wide the inspector is a sheet, as on a phone. */
+.shell[data-mode='medium'][data-narrow='1'] .inspector { left: var(--edge); right: var(--edge); top: auto; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+/* Title: the first frame. The paused world is close on the entrance behind it. */
+.title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(14, 11, 8, 0.58); color: #efe8da; animation: fade-in 900ms ease-out both; }
+.title .mark { margin: 0; font: 400 clamp(44px, 11vw, 96px) / 1 var(--serif); letter-spacing: 0.1em; text-indent: 0.1em; }
+.title .sentence { color: #d8cfbf; max-width: 26ch; font-size: 20px; line-height: 26px; margin-bottom: 10px; }
+.title .btn.primary { min-width: 148px; height: 48px; font-size: 16px; background: #f3e6c4; color: #1d1408; border-color: #f3e6c4; }
+.title .btn.quiet { color: #b5aa98; }
+.shell[data-mode='landscape'] .title { gap: 6px; padding: 8px; }
+.shell[data-mode='landscape'] .title .sentence { margin-bottom: 2px; font-size: 18px; line-height: 22px; max-width: none; }
+
+/* Scale bar and world labels: real units that answer to the camera. */
+.scale { flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
+.scale .bar { height: 6px; min-width: 20px; border: 1px solid #efe8da; border-top: 0; opacity: 0.9; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.scale .spec { color: #efe8da; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.world-label { position: absolute; left: 0; top: 0; font-size: 15px; line-height: 18px; font-style: italic; color: #efe8da; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); white-space: nowrap; pointer-events: none; transition: opacity 150ms linear; }
+
+/* Controls arrive when they first mean something; one beckons, three times, then rests. */
+.appear { animation: rise 240ms ease-out both; }
+.bottom-center.appear, .shell:not([data-mode='compact']) .bottom-center.appear { animation-name: fade-in; }
+.beckon { animation: beckon 1.6s ease-out 3; border-color: var(--accent); }
+@keyframes rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes beckon { 0% { box-shadow: 0 0 0 0 rgba(243, 230, 196, 0.55); } 100% { box-shadow: 0 0 0 14px rgba(243, 230, 196, 0); } }
+@media (prefers-reduced-motion: reduce) { .appear, .beckon, .title { animation: none; } }
+.shell[data-mode='compact'] .label .dot { display: none; }
+.shell[data-mode='compact'] .top-left { max-width: calc(100% - 244px - 3 * var(--edge)); }

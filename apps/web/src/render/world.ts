@@ -11,6 +11,8 @@ export interface WorldCallbacks {
   onSelect(slot: number): void;
   onPlace(x: number, y: number): boolean; // returns true when a tool consumed the tap
   onCamera?(zoom: number): void;
+  /** Called every frame with the zoom and the entrance's screen position. */
+  onFrame?(zoom: number, entranceX: number, entranceY: number): void;
 }
 
 export class WorldView {
@@ -36,11 +38,13 @@ export class WorldView {
   frames = 0; private fpsT = 0; fps = 0; antsDrawn = 0;
   private pointers = new Map<number, { x: number; y: number; sx: number; sy: number; moved: boolean }>();
   private pinch = 0;
+  private cine: { from: number; to: number; t0: number; ms: number } | null = null;
+  private ex = 256; private ey = 256;
 
   constructor(private host: HTMLElement, private cb: WorldCallbacks) {}
 
   async init(width: number, height: number, capacity: number, entranceX: number, entranceY: number): Promise<void> {
-    this.W = width; this.H = height; this.cap = capacity;
+    this.W = width; this.H = height; this.cap = capacity; this.ex = entranceX; this.ey = entranceY;
     await this.app.init({
       resizeTo: this.host, preference: 'webgl', antialias: false, autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2), backgroundColor: 0x15110d, powerPreference: 'high-performance',
@@ -65,7 +69,7 @@ export class WorldView {
         gl: { vertex: groundVertex, fragment: groundFragment },
         resources: {
           uData: tex.source,
-          ground: { uLens: { value: 0, type: 'f32' }, uEntrance: { value: new Float32Array([entranceX, entranceY]), type: 'vec2<f32>' }, uSize: { value: new Float32Array([width, height]), type: 'vec2<f32>' } },
+          ground: { uLens: { value: 0, type: 'f32' }, uDay: { value: 0.27, type: 'f32' }, uEntrance: { value: new Float32Array([entranceX, entranceY]), type: 'vec2<f32>' }, uSize: { value: new Float32Array([width, height]), type: 'vec2<f32>' } },
         },
       }),
     });
@@ -96,7 +100,7 @@ export class WorldView {
     this.world.addChild(this.ground, this.ants, this.ring);
     this.app.stage.addChild(this.world);
     this.cam.x = entranceX; this.cam.y = entranceY;
-    this.cam.zoom = Math.max(this.minZoom(), Math.min(5, this.minZoom() * 3.2));
+    this.cam.zoom = this.restZoom();
     this.bind(canvas);
     this.app.ticker.add(() => this.frame());
   }
@@ -104,6 +108,17 @@ export class WorldView {
   setLens(lens: number): void {
     this.ground.shader!.resources.ground.uniforms.uLens = lens;
     this.ants.shader!.resources.ant.uniforms.uLens = lens;
+  }
+
+  setDay(day: number): void { this.ground.shader!.resources.ground.uniforms.uDay = day; }
+
+  /** A slow eased zoom, cancelled by any input from the keeper. */
+  cinematic(to: number, ms: number): void { this.cine = { from: this.cam.zoom, to: Math.max(this.minZoom(), to), t0: performance.now(), ms }; }
+
+  /** The slot of an ant that is carrying food right now, or -1. */
+  carrier(): number {
+    for (let n = 0; n < this.count; n++) if (this.data[n * FLOATS + 6] > 0) { for (let slot = 0; slot < this.cap; slot++) if (this.slotIndex[slot] === n) return slot; }
+    return -1;
   }
 
   /** The part of the viewport not covered by panels; the camera centres inside it. */
@@ -137,6 +152,9 @@ export class WorldView {
     this.tPrev = this.tCurr; this.tCurr = performance.now();
   }
 
+  /** The default framing: the nest and its nearest food, with room to watch trails form. */
+  restZoom(): number { return Math.max(this.minZoom(), Math.min(5.5, this.minZoom() * 3.4)); }
+
   private minZoom(): number {
     const s = this.app.screen;
     return Math.min(s.width / this.W, s.height / this.H);
@@ -149,6 +167,11 @@ export class WorldView {
     this.ants.shader!.resources.ant.uniforms.uAlpha = alpha;
     this.ants.shader!.resources.ant.uniforms.uZoom = cam.zoom;
 
+    if (this.cine) {
+      const k = Math.min(1, (now - this.cine.t0) / this.cine.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      cam.zoom = this.cine.from * Math.pow(this.cine.to / this.cine.from, e);
+      if (k >= 1) this.cine = null;
+    }
     this.ring.clear();
     if (this.selected >= 0) {
       const n = this.slotIndex[this.selected];
@@ -168,6 +191,7 @@ export class WorldView {
     this.world.scale.set(cam.zoom);
     this.world.position.set(cx - cam.x * cam.zoom, cy - cam.y * cam.zoom);
 
+    this.cb.onFrame?.(cam.zoom, this.world.position.x + (this.ex + 0.5) * cam.zoom, this.world.position.y + (this.ey + 0.5) * cam.zoom);
     this.frames++;
     if (now - this.fpsT >= 1000) { this.fps = Math.round((this.frames * 1000) / (now - this.fpsT)); this.frames = 0; this.fpsT = now; this.cb.onCamera?.(cam.zoom); }
   }
@@ -203,7 +227,7 @@ export class WorldView {
       canvas.setPointerCapture(e.pointerId);
       const p = local(e);
       this.pointers.set(e.pointerId, { x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false });
-      this.pinch = 0;
+      this.pinch = 0; this.cine = null;
     });
     canvas.addEventListener('pointermove', (e) => {
       const ptr = this.pointers.get(e.pointerId);
@@ -232,7 +256,7 @@ export class WorldView {
     };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = local(e); this.zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.cine = null; const p = local(e); this.zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
     canvas.addEventListener('dblclick', (e) => { const p = local(e); this.zoomAt(p.x, p.y, e.shiftKey ? 0.5 : 2); });
   }
 

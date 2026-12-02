@@ -13,7 +13,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dsf });
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${name}: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-    await page.goto(`http://127.0.0.1:4173/?workers=${process.env.WORKERS || 400}`);
+    await page.goto(`http://127.0.0.1:4173/?intro=0&workers=${process.env.WORKERS || 400}`);
     await page.waitForFunction(() => window.__anthill, null, { timeout: 15000 });
     await page.keyboard.press('4'); // 8x
     await page.waitForTimeout(Number(process.env.WAIT || 9000));

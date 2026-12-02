@@ -27,19 +27,35 @@ const audit = () => {
     if (el.childElementCount === 0 && el.textContent.trim() && parseFloat(cs.fontSize) < 12) out.push(`${name} text is ${cs.fontSize}`);
     if (el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis' && cs.overflowX === 'visible' && el.matches('.plate')) out.push(`${name} content is wider than its plate`);
   }
-  const a = document.querySelector('.top-left')?.getBoundingClientRect(), b = document.querySelector('.top-right')?.getBoundingClientRect();
-  if (a && b && a.right > b.left - 2 && a.bottom > b.top && b.bottom > a.top) out.push(`top band plates overlap: chip ends ${Math.round(a.right)}, vitals start ${Math.round(b.left)}`);
+  // No two floating plates may overlap.
+  const plates = [...document.querySelectorAll('.plate')].filter((e) => !e.closest('.dialog-scrim')).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0);
+  for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) {
+    const [ea, a] = plates[i], [eb, b] = plates[j];
+    if (ea.contains(eb) || eb.contains(ea)) continue;
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`plates overlap: ${ea.className} and ${eb.className}`);
+  }
   return out;
 };
 
 try {
   for (const [width, height] of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 1024 });
+    const check = async (state) => { for (const f of await page.evaluate(audit)) failures.push(`${width}x${height} [${state}] ${f}`); };
+    // The first minute: title, then the coach line and its controls.
     await page.goto('http://127.0.0.1:4173/?workers=300');
+    await page.waitForFunction(() => window.__anthill && window.__anthill.ui.getState().summary, null, { timeout: 20000 });
+    await check('title');
+    await page.getByRole('button', { name: 'Begin' }).click();
+    await page.waitForTimeout(600);
+    await check('coach');
+    await page.evaluate(() => window.__anthill.ui.setState({ intro: 2 }));
+    await page.waitForTimeout(300);
+    await check('coach-action');
+    // The settled interface.
+    await page.goto('http://127.0.0.1:4173/?workers=300&intro=0');
     await page.waitForFunction(() => window.__anthill && window.__anthill.ui.getState().summary, null, { timeout: 20000 });
     await page.keyboard.press('4');
     await page.waitForTimeout(2500);
-    const check = async (state) => { for (const f of await page.evaluate(audit)) failures.push(`${width}x${height} [${state}] ${f}`); };
     await check('rest');
     // Select a real ant by clicking where the renderer drew one.
     const pos = await page.evaluate(() => { const v = window.__anthill.view, d = v.data, w = v.world; return v.count ? { x: w.position.x + d[2] * v.cam.zoom, y: w.position.y + d[3] * v.cam.zoom } : null; });
@@ -48,6 +64,7 @@ try {
     await page.waitForTimeout(900);
     if (!(await page.$('.inspector'))) failures.push(`${width}x${height} could not select an ant`);
     await check('inspector');
+    await page.keyboard.press('Escape'); // the tools tray and the inspector sheet never share a phone screen
     await page.getByRole('button', { name: 'Tools' }).click();
     await page.waitForTimeout(200);
     await check('tools');
@@ -62,4 +79,4 @@ try {
   process.kill(-server.pid);
 }
 if (failures.length) { console.error(`${failures.length} layout failures:\n${[...new Set(failures)].slice(0, 40).join('\n')}`); process.exit(1); }
-console.log(`layout ok: ${VIEWPORTS.length} viewports x 4 states, nothing scrolls, every control is in view`);
+console.log(`layout ok: ${VIEWPORTS.length} viewports x 7 states, nothing scrolls, every control is in view`);

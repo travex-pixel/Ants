@@ -24,8 +24,15 @@ export function antRole(a: AntInfo): string {
   return a.trips === 0 ? 'Forager. No loads yet.' : `Forager. ${a.trips} ${a.trips === 1 ? 'load' : 'loads'} carried.`;
 }
 
+/** A colony's first tick is 06:00 on Day 1: every colony begins at dawn. */
+export const DAWN_TICKS = K.TICKS_PER_DAY / 4;
+
+/** Time of day from 0 to 1, where 0 is midnight. */
+export function dayFraction(tick: number): number { return ((tick + DAWN_TICKS) % K.TICKS_PER_DAY) / K.TICKS_PER_DAY; }
+
 export function clockText(tick: number): { day: number; time: string; night: boolean } {
-  const day = Math.floor(tick / K.TICKS_PER_DAY) + 1, minutes = Math.floor((tick % K.TICKS_PER_DAY) / 5);
+  const t = tick + DAWN_TICKS;
+  const day = Math.floor(t / K.TICKS_PER_DAY) + 1, minutes = Math.floor((t % K.TICKS_PER_DAY) / 5);
   const hh = Math.floor(minutes / 60), mm = minutes % 60;
   return { day, time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, night: hh < 6 || hh >= 20 };
 }
@@ -46,4 +53,15 @@ export const copy = {
   useTool: 'Use tool', cancel: 'Cancel',
   noWebgl: 'Your browser cannot draw the world: WebGL 2 is unavailable.',
   tooSmall: 'ANTHILL needs a little more room.',
+  titleLine: 'It is dawn. A colony is waking beneath this ground.',
+  begin: 'Begin', skipIntro: 'Skip intro', watchHer: 'Watch her', entrance: 'Nest entrance',
+  coach: [
+    '',
+    'Scouts are leaving the nest, each on her own. Drag to look around; scroll or pinch to zoom.',
+    'One of them has found food. She is carrying it home and marking the way.',
+    'The first food is home. Turn on Trails to see the scent she left.',
+    'Every ant that returns with food strengthens the trail. No one is in charge.',
+    'Tap any ant to meet her.',
+    'The colony is yours to watch. Tools let you change its world.',
+  ],
 } as const;
