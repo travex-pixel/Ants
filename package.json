@@ -11,7 +11,10 @@
     "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit",
     "check:rules": "node scripts/check-rules.mjs",
     "bench": "node --experimental-strip-types packages/engine/bench/bench.ts",
-    "test:layout": "node apps/web/tests/layout.mjs"
+    "test:layout": "node apps/web/tests/layout.mjs",
+    "test:determinism": "node apps/web/tests/determinism.mjs",
+    "test:smoke": "node apps/web/tests/smoke.mjs",
+    "gate": "node --experimental-strip-types packages/engine/bench/gate.ts"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

@@ -7,4 +7,13 @@ import './styles/app.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App.tsx';
 
-createRoot(document.getElementById('root')!).render(<App />);
+if (new URLSearchParams(location.search).has('selftest')) {
+  // Cross-runtime determinism check: the same run as the engine's golden test, in this browser.
+  import('@anthill/engine').then(({ createEngine }) => {
+    const e = createEngine(20261202, { workers: 300 });
+    e.step(5000);
+    (window as unknown as { __selftest: number }).__selftest = e.hash();
+  });
+} else {
+  createRoot(document.getElementById('root')!).render(<App />);
+}
