@@ -1,0 +1,20 @@
+{
+  "name": "anthill",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @anthill/web dev",
+    "build": "pnpm --filter @anthill/web build",
+    "preview": "pnpm --filter @anthill/web preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit",
+    "check:rules": "node scripts/check-rules.mjs",
+    "bench": "node --experimental-strip-types packages/engine/bench/bench.ts",
+    "test:layout": "node apps/web/tests/layout.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}
