@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#15110D" />
+    <meta name="description" content="ANTHILL: a living ant colony you keep." />
+    <title>ANTHILL</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315110D'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23F3E6C4' stroke-width='1.5'/%3E%3Cellipse cx='12' cy='16' rx='3.4' ry='2.3' fill='%23F3E6C4'/%3E%3Cellipse cx='17' cy='16' rx='2' ry='1.3' fill='%23F3E6C4'/%3E%3Ccircle cx='20.5' cy='16' r='1.7' fill='%23F3E6C4'/%3E%3C/svg%3E" />
+    <style>
+      /* Shell rule 1: the page can never scroll. Painted before any script loads. */
+      html, body, #root { position: fixed; inset: 0; margin: 0; overflow: hidden; overscroll-behavior: none; background: #15110D; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
